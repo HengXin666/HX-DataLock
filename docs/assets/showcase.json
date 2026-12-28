@@ -1,0 +1,202 @@
+{
+  "repo": "HengXin666/HX-DataLock",
+  "identity": {
+    "verb": "收下谁都能投进来的包裹, 锁进只有她那把主钥匙才打得开的水晶匣",
+    "pose_key": "guard-crystal-vault-one-way-slot-master-key",
+    "motif": "grid",
+    "layout": "art-left",
+    "why": "安全与加密: 扫描网格做背景, 兰紫是封印的颜色; 纸鹤信使只拿着开口的小锁 (公钥) 往单向投递口里投包裹, 她把唯一的主钥匙贴身挂着, 正是 写入方能锁不能开"
+  },
+  "palette": {
+    "bg": "#100b16",
+    "card": "#191222",
+    "line": "#31253f",
+    "fg": "#f6effb",
+    "mute": "#b4a7c2",
+    "a1": "#dd7bff",
+    "a2": "#4ade80",
+    "a3": "#58c4ff"
+  },
+  "sticker": "docs/assets/art/sticker.png",
+  "hero": {
+    "layout": "art-left",
+    "motif": "grid",
+    "art": "docs/assets/art/hero-art.jpg",
+    "motif_opacity": 0.26,
+    "kicker": "WRITE-ONLY · DATA ENVELOPE",
+    "title": "HX-DataLock",
+    "tagline": "写入方只能加密, 只有你本地能解密的加密 SDK",
+    "slogan": "公钥锁 · 口令开 · 四种语言读同一份密文",
+    "chips": [
+      "v0.1.0",
+      "X25519 · AES-GCM",
+      "Py · Node · Kotlin · Swift"
+    ]
+  },
+  "terminal": {
+    "label": "签名卡: 容器里的临时目录走一遍 init, export-public, lock, open; pin 错 keyId 和口令错都被拒 (一次性 Keyring, 用完即删)",
+    "title": "hxdl · Python CLI",
+    "prompt": "$",
+    "columns": 1,
+    "blocks": [
+      {
+        "cmd": "hxdl init --keyring keyring.hxdl.json --password-env HXDL_MASTER_PASSWORD",
+        "out": [
+          "Master Password strength: strong allowed=True entropyBits=125.6 score=4",
+          "Keyring written: keyring.hxdl.json",
+          "Write Key ID: x25519:0yrxG2f0ygkPPjc3ZqFIrq",
+          "Keep this Keyring on private local storage. Do not commit it to public GitHub or other public storage.",
+          "Publish a Public Key Document for senders."
+        ]
+      },
+      {
+        "cmd": "hxdl export-public --keyring keyring.hxdl.json --out public.hxdl.json",
+        "out": [
+          "Public Key Document written: public.hxdl.json",
+          "Write Key ID: x25519:0yrxG2f0ygkPPjc3ZqFIrq"
+        ]
+      },
+      {
+        "cmd": "hxdl lock --public public.hxdl.json --expect-key-id x25519:someone-else --in note.txt --out note.hxdl.json",
+        "out": [
+          "HXDL_ERROR code=INVALID_PUBLIC_KEY_DOCUMENT message=Public Key Document keyId does not match the expected keyId",
+          "[exit 1]"
+        ]
+      },
+      {
+        "cmd": "hxdl lock --public public.hxdl.json --expect-key-id x25519:0yrxG2f0ygkPPjc3ZqFIrq --in note.txt --out note.hxdl.json",
+        "out": [
+          "Data Envelope written: note.hxdl.json"
+        ]
+      },
+      {
+        "cmd": "hxdl open --keyring keyring.hxdl.json --in note.hxdl.json --out opened.txt --password-env HXDL_WRONG_GUESS",
+        "out": [
+          "HXDL_ERROR code=WRONG_MASTER_PASSWORD_OR_TAMPERED_KEYRING message=Wrong master password or tampered Keyring",
+          "[exit 1]"
+        ]
+      },
+      {
+        "cmd": "hxdl open --keyring keyring.hxdl.json --in note.hxdl.json --out opened.txt --password-env HXDL_MASTER_PASSWORD",
+        "out": [
+          "Plaintext written: opened.txt"
+        ]
+      },
+      {
+        "cmd": "cat opened.txt",
+        "out": [
+          "hello from the write-only side"
+        ]
+      }
+    ]
+  },
+  "flow": {
+    "label": "HX-DataLock 数据流: 发送方拿 Public Key Document 锁出 Data Envelope, 放进不可信存储, 只有本地的 Keyring 加 Master Password 能打开",
+    "style": "pipeline",
+    "nodes": [
+      {
+        "title": "Payload Bytes",
+        "sub": "应用自己的数据"
+      },
+      {
+        "title": "Sender DataLock",
+        "sub": "Public Key · pin keyId"
+      },
+      {
+        "title": "Data Envelope",
+        "sub": "hxdl.envelope.v1 JSON"
+      },
+      {
+        "title": "不可信存储",
+        "sub": "网盘 · 对象存储 · 数据库"
+      },
+      {
+        "title": "User DataLock",
+        "sub": "Keyring + Master Password"
+      },
+      {
+        "title": "Payload Bytes",
+        "sub": "只在你的设备上"
+      }
+    ]
+  },
+  "features": {
+    "label": "HX-DataLock 亮点",
+    "cols": 2,
+    "items": [
+      {
+        "icon": "lock",
+        "title": "写入方只能锁",
+        "sub": "Public Key Document · X25519",
+        "points": [
+          "拿公钥只能加密新数据",
+          "推不回 Read Key, 打不开历史密文"
+        ]
+      },
+      {
+        "icon": "shield",
+        "title": "解密只在本地",
+        "sub": "Keyring + Master Password · scrypt",
+        "points": [
+          "Read Key 被口令派生的密钥包裹",
+          "弱口令, 公开 Keyring, 不 pin 的发送方默认被拒"
+        ]
+      },
+      {
+        "icon": "layers",
+        "title": "跨语言同一份密文",
+        "sub": "Python · Node/TS · Kotlin/Android · Swift",
+        "points": [
+          "同一种 JSON 文档",
+          "tests/compat 做 Python 与 Node 互通"
+        ]
+      },
+      {
+        "icon": "box",
+        "title": "大文件与证明",
+        "sub": "stream.v1 · manifest.v1 · attestation.v1",
+        "points": [
+          "超过 25 MB 走分块流",
+          "注入, 调换, 回滚靠 Ed25519 证明"
+        ]
+      }
+    ]
+  },
+  "metrics_label": "HX-DataLock 实测 (2026-12-29 容器内, 2 vCPU aarch64, Python SDK 单次 hxdl bench)",
+  "metrics": [
+    {
+      "value": "4 种",
+      "label": "SDK: Python, Node/TS, Kotlin, Swift"
+    },
+    {
+      "value": "67 个",
+      "label": "Python SDK 与 CLI 测试通过"
+    },
+    {
+      "value": "约 0.59 s",
+      "label": "解锁 Keyring (scrypt)"
+    },
+    {
+      "value": "约 58 ms",
+      "label": "lockBytes 25 MB"
+    }
+  ],
+  "metrics_sticker": false,
+  "stats": {
+    "exclude": [
+      "docs/assets/*",
+      "*uv.lock",
+      "*package-lock.json",
+      "*Package.resolved",
+      ".scratch/*",
+      ".agents/skills/*",
+      "tests/fixtures/*",
+      "sdk/*/fixtures/*"
+    ],
+    "sticker": "docs/assets/art/sticker.png",
+    "labels": {
+      "title": "HX-DataLock 进展",
+      "chart": "净代码行 (折线) 与提交 (柱), 时间轴从第一次提交到今天"
+    }
+  }
+}
