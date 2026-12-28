@@ -29,7 +29,7 @@
     "slogan": "公钥锁 · 口令开 · 四种语言读同一份密文",
     "chips": [
       "v0.1.0",
-      "X25519 · AES-256-GCM",
+      "X25519 · AES-GCM",
       "Py · Node · Kotlin · Swift"
     ]
   },
